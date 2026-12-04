@@ -7,11 +7,11 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 40px; padding: 40px 20px;
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+    gap: 32px; padding: 0 16px 40px;
     background: radial-gradient(ellipse at 50% 30%, #fbf3e4 0%, #eadcc4 60%, #d9c6a6 100%);
   }
-  .card { display: block; width: 940px; max-width: 100%; height: auto;
+  .card { display: block; width: 100%; max-width: 940px; height: auto;
           box-shadow: 0 18px 30px rgba(70,50,20,.28), 0 4px 8px rgba(70,50,20,.18); }
   @media print {
     body { background: none; padding: 0; gap: 0; }
@@ -93,35 +93,49 @@
   </svg>
 <!-- EXPORT-TOOLS:START -->
 <style>
-  .export-bar { position: fixed; top: 14px; right: 14px; z-index: 10; display: flex; gap: 8px; flex-wrap: wrap;
+  .toolbar { order: -1; position: sticky; top: 0; z-index: 10; width: 100%; max-width: 940px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 14px 0; }
+  .toolbar.stuck { background: rgba(246,236,219,.9); backdrop-filter: blur(6px); box-shadow: 0 0 0 100vmax rgba(246,236,219,.9);
+    clip-path: inset(0 -100vmax); }
+  .export-bar { display: flex; gap: 8px; flex-wrap: wrap;
     font: 500 14px/1 system-ui, -apple-system, "Segoe UI", sans-serif; }
   .export-bar button { cursor: pointer; border: 1px solid #b8862f; background: #030d21; color: #f3d27c;
     padding: 9px 14px; border-radius: 6px; box-shadow: 0 2px 6px rgba(0,0,0,.18); font: inherit; }
   .export-bar button:hover { background: #17244f; }
   .export-bar button:disabled { opacity: .6; cursor: progress; }
-  .mode-bar { position: fixed; top: 14px; left: 14px; z-index: 10; display: flex; gap: 0; flex-wrap: wrap;
+  .mode-bar { display: flex; gap: 0; flex-wrap: wrap;
     font: 500 14px/1 system-ui, -apple-system, "Segoe UI", sans-serif; border: 1px solid #b8862f; border-radius: 6px;
     overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,.18); }
   .mode-bar button { cursor: pointer; border: 0; border-right: 1px solid #b8862f; background: #fbf3e4; color: #030d21;
     padding: 9px 14px; font: inherit; }
   .mode-bar button:last-child { border-right: 0; }
   .mode-bar button[aria-pressed="true"] { background: #030d21; color: #f3d27c; }
-  @media print { .export-bar, .mode-bar { display: none !important; } }
+  .short { display: none; }
+  @media (max-width: 600px) {
+    .long { display: none; } .short { display: inline; }
+    .toolbar { justify-content: center; padding: 10px 0; }
+    .mode-bar, .export-bar { width: 100%; }
+    .mode-bar button, .export-bar button { flex: 1 1 0; padding: 10px 4px; font-size: 12px; white-space: nowrap; }
+  }
+  @media print { .toolbar { display: none !important; } }
 </style>
+<div class="toolbar">
 <div class="mode-bar" role="group" aria-label="Card version">
   <button type="button" data-mode="card" title="No circle, fb.com link, line stops before the heart">Final</button>
-  <button type="button" data-mode="card-fb-url" title="Circle, fb.com link">Circle + FB link</button>
-  <button type="button" data-mode="card-font-solve" title="Circle, Facebook page name">Circle + page name</button>
+  <button type="button" data-mode="card-fb-url" title="Circle, fb.com link"><span class="long">Circle + FB link</span><span class="short">Circle + link</span></button>
+  <button type="button" data-mode="card-font-solve" title="Circle, Facebook page name"><span class="long">Circle + page name</span><span class="short">Circle + name</span></button>
 </div>
 <div class="export-bar" aria-label="Export">
   <button type="button" data-export="png" data-side="0">Front PNG</button>
   <button type="button" data-export="png" data-side="1">Back PNG</button>
-  <button type="button" data-export="pdf">PDF (front + back)</button>
+  <button type="button" data-export="pdf"><span class="long">PDF (front + back)</span><span class="short">PDF</span></button>
+</div>
 </div>
 <script>
 (() => {
-  const SCALE = 4;                       // 940×460 → 3760×1840 px (≈1075 dpi at 3.5 in wide)
-  const PDF_W = 252;                     // page width in points (3.5 in); height follows the card ratio
+  const SCALE = 4;                       // 940×460 → 3760×1840 px (≈384 dpi on the 9.8 in PDF page)
+  const PDF_W = 705;                     // page width in points (9.8 in = the 940 px card at 100 %); height follows the ratio
   // ---- modes: one design, three versions. Elements tagged data-modes="…" show only in those modes.
   //      The display attribute (not CSS) is used so hidden parts also stay hidden in the exported files.
   const MODES = ['card', 'card-fb-url', 'card-font-solve'];
@@ -140,6 +154,8 @@
     const b = e.target.closest('button[data-mode]'); if (b) setMode(b.dataset.mode);
   });
   setMode(location.hash.slice(1));
+  const bar = document.querySelector('.toolbar');
+  addEventListener('scroll', () => bar.classList.toggle('stuck', scrollY > 4), { passive: true });
   const base = () => mode;   // export file names follow the mode: card-front.png, card-fb-url.pdf, …
   const cards = () => [...document.querySelectorAll('svg.card')];
   const defs = () => document.querySelector('svg defs');
